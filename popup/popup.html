@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meet Recorder</title>
+  <style>
+    /* ── Reset & base ──────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      width: 300px;
+      min-height: 200px;
+      font-family: 'Google Sans', Roboto, Arial, sans-serif;
+      background: #1e1f22;
+      color: #e8eaed;
+      overflow: hidden;
+    }
+
+    /* ── Header ────────────────────────────────────────────────────────── */
+    .header {
+      background: #17181b;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding: 16px 18px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-icon {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .header-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #e8eaed;
+      letter-spacing: -0.1px;
+    }
+
+    .header-subtitle {
+      font-size: 11px;
+      color: #5f6368;
+      margin-top: 1px;
+    }
+
+    /* Accent bar */
+    .accent-bar {
+      height: 2px;
+      background: linear-gradient(90deg, #ea4335 0%, #fbbc04 50%, #34a853 100%);
+    }
+
+    /* ── Body ───────────────────────────────────────────────────────────── */
+    .body {
+      padding: 20px 18px;
+    }
+
+    /* ── Status card ────────────────────────────────────────────────────── */
+    .status-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-height: 72px;
+    }
+
+    .status-dot-wrap {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+    }
+
+    .status-dot {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      transition: background 0.3s;
+    }
+
+    .status-dot.idle {
+      background: rgba(255,255,255,0.06);
+    }
+
+    .status-dot.recording {
+      background: rgba(234, 67, 53, 0.2);
+      animation: dot-pulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes dot-pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(234,67,53,0.4); }
+      50%       { box-shadow: 0 0 0 8px rgba(234,67,53,0);  }
+    }
+
+    .status-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .status-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #e8eaed;
+      margin-bottom: 3px;
+    }
+
+    .status-label.recording { color: #f28b82; }
+
+    .status-meta {
+      font-size: 11px;
+      color: #5f6368;
+    }
+
+    .timer {
+      font-variant-numeric: tabular-nums;
+      font-size: 22px;
+      font-weight: 700;
+      color: #e8eaed;
+      letter-spacing: 0.5px;
+      display: none;
+    }
+
+    .timer.visible { display: block; }
+
+    /* ── Buttons ────────────────────────────────────────────────────────── */
+    .btn {
+      width: 100%;
+      padding: 11px;
+      border-radius: 8px;
+      border: none;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .btn:last-child { margin-bottom: 0; }
+
+    .btn-danger {
+      background: #ea4335;
+      color: #fff;
+    }
+    .btn-danger:hover { background: #c62828; }
+    .btn-danger:active { transform: scale(0.98); }
+
+    .btn-ghost {
+      background: rgba(255,255,255,0.06);
+      color: #9aa0a6;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.1); color: #e8eaed; }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    /* ── Not-on-meet message ────────────────────────────────────────────── */
+    .not-meet {
+      text-align: center;
+      padding: 8px 0 4px;
+    }
+    .not-meet-emoji { font-size: 36px; margin-bottom: 10px; }
+    .not-meet-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #e8eaed;
+      margin-bottom: 6px;
+    }
+    .not-meet-body {
+      font-size: 12px;
+      color: #5f6368;
+      line-height: 1.5;
+    }
+
+    /* ── Footer ─────────────────────────────────────────────────────────── */
+    .footer {
+      padding: 10px 18px 14px;
+      text-align: center;
+      font-size: 11px;
+      color: rgba(255,255,255,0.2);
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+
+    /* ── Spinner ─────────────────────────────────────────────────────────── */
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    .spinner.visible { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <span class="header-icon">⏺</span>
+    <div>
+      <div class="header-title">Meet Recorder</div>
+      <div class="header-subtitle">Local recording for Google Meet</div>
+    </div>
+  </div>
+  <div class="accent-bar"></div>
+
+  <!-- Body -->
+  <div class="body" id="body-content">
+
+    <!-- Loading state -->
+    <div id="view-loading" style="text-align:center; padding:24px 0;">
+      <div class="spinner visible" style="margin:0 auto;"></div>
+    </div>
+
+    <!-- Not on Meet page -->
+    <div id="view-not-meet" style="display:none;">
+      <div class="not-meet">
+        <div class="not-meet-emoji">📹</div>
+        <div class="not-meet-title">Open Google Meet to begin</div>
+        <div class="not-meet-body">
+          Navigate to <strong>meet.google.com</strong> and join a meeting.<br/>
+          A recording prompt will appear automatically.
+        </div>
+      </div>
+    </div>
+
+    <!-- On Meet page -->
+    <div id="view-meet" style="display:none;">
+
+      <!-- Status card -->
+      <div class="status-card" id="status-card">
+        <div class="status-dot-wrap">
+          <div class="status-dot idle" id="status-dot">⚫</div>
+        </div>
+        <div class="status-info">
+          <div class="status-label" id="status-label">Not Recording</div>
+          <div class="status-meta" id="status-meta">
+            Join a meeting and click "Start Recording" when prompted.
+          </div>
+          <div class="timer" id="timer">00:00:00</div>
+        </div>
+      </div>
+
+      <!-- Action buttons -->
+      <div id="actions-idle">
+        <p style="font-size:12px;color:#5f6368;line-height:1.5;margin-bottom:12px;">
+          A confirmation dialog will appear automatically when you join a meeting.
+        </p>
+      </div>
+
+      <div id="actions-recording" style="display:none;">
+        <button class="btn btn-danger" id="btn-stop">
+          ⏹ &nbsp;Stop Recording &amp; Save
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">Meet Recorder &nbsp;·&nbsp; v1.0.0</div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
